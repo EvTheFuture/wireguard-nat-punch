@@ -1,0 +1,45 @@
+[project]
+name = "wg-punch"
+version = "0.1.0"
+description = "Direct WireGuard link between two NATed sites, coordinated over a relay"
+readme = "README.md"
+license = "GPL-2.0-only"
+requires-python = ">=3.10"
+authors = [{ name = "Magnus Sandin" }]
+keywords = ["wireguard", "nat", "hole-punching", "vpn", "site-to-site"]
+classifiers = [
+    "Environment :: No Input/Output (Daemon)",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Networking",
+]
+
+[project.urls]
+Repository = "https://github.com/EvTheFuture/wireguard-nat-punch"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "S", "UP", "I", "C4", "SIM", "PL"]
+ignore = [
+    # Command lines are fixed lists, no shell is involved
+    "S603",
+    "S607",
+    # Only https URLs are accepted, checked in main()
+    "S310",
+    "PLR0912",
+    "PLR0913",
+    "PLR0915",
+    "PLR2004",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["conftest"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S104", "PLC0415"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,31 @@
+[Unit]
+Description=Direct WireGuard link between two NATed sites
+Documentation=https://github.com/EvTheFuture/wireguard-nat-punch
+Wants=network-online.target
+After=network-online.target wg-quick@wg0.service wg-quick@wg1.service
+# Keep retrying forever, the interfaces may come up late
+StartLimitIntervalSec=0
+
+[Service]
+EnvironmentFile=-/etc/default/wg-punch
+ExecStart=/usr/local/bin/wg-punch.py $WG_PUNCH_ARGS
+Restart=always
+RestartSec=5
+
+# Needs root for wg set, ip route and SO_BINDTODEVICE; take away the rest
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

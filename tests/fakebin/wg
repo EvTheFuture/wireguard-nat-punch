@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Magnus Sandin
+"""
+Fake wg for the two-site simulation.
+
+"lo" plays the relay interface, any other name the direct interface. Each
+site keeps its state in FAKE_SITE, the other site's state is in FAKE_PEER.
+The direct link "works" while both sites aim at each other's current public
+ip:port and no "broken" file exists next to the site directories.
+"""
+
+import os
+import sys
+import time
+from pathlib import Path
+
+SITE = Path(os.environ["FAKE_SITE"])
+PEER = Path(os.environ["FAKE_PEER"])
+RELAY_KEY = "RELAYKEY="
+DIRECT_KEY = "DIRECTKEY="
+
+
+def read(path, default=""):
+    try:
+        return path.read_text().strip()
+    except FileNotFoundError:
+        return default
+
+
+def connected():
+    mine = f"{read(SITE / 'wanip')}:{read(SITE / 'port')}"
+    theirs = f"{read(PEER / 'wanip')}:{read(PEER / 'port')}"
+
+    if (SITE.parent / "broken").exists():
+        return False
+
+    return read(SITE / "endpoint") == theirs and read(PEER / "endpoint") == mine
+
+
+def do_set(args):
+    values = {"peer", "listen-port", "endpoint", "persistent-keepalive"}
+
+    while args:
+        name, value, args = args[0], args[1], args[2:]
+
+        if name not in values:
+            sys.exit(f"fake wg: unsupported set argument {name}")
+
+        if name == "listen-port":
+            (SITE / "port").write_text(value)
+        elif name == "endpoint":
+            (SITE / "endpoint").write_text(value)
+
+
+def do_show(iface, what):
+    relay = iface == "lo"
+    key = RELAY_KEY if relay else DIRECT_KEY
+
+    if what == "peers":
+        print(key)
+    elif what == "allowed-ips" and relay:
+        print(f"{key}\t127.0.0.9/32 {os.environ['FAKE_PEER_CTL']}/32")
+    elif what == "allowed-ips":
+        print(f"{key}\t10.20.0.2/32")
+    elif what == "latest-handshakes":
+        print(f"{key}\t{int(time.time())}")
+    elif what == "transfer":
+        rx = int(read(SITE / "rx", "0"))
+
+        # Every look at a working link sees new keepalives from the peer
+        if connected():
+            rx += 92
+            (SITE / "rx").write_text(str(rx))
+
+        print(f"{key}\t{rx}\t0")
+    else:
+        sys.exit(f"fake wg: unsupported show {what}")
+
+
+def main():
+    args = sys.argv[1:]
+
+    if args[0] == "set":
+        do_set(args[2:])
+    elif args[0] == "show":
+        do_show(args[1], args[2])
+    else:
+        sys.exit(f"fake wg: unsupported command {args[0]}")
+
+
+if __name__ == "__main__":
+    main()

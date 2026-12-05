@@ -1,0 +1,2 @@
+# Options for wg-punch.py, see: wg-punch.py --help
+#WG_PUNCH_ARGS="--direct wg0 --relay wg1 --key-file /etc/wg-punch.key"
